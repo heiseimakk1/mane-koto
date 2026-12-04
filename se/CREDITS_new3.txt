@@ -1,0 +1,13 @@
+公開時に必要（オオハナインコ系統の音を使用する場合）
+Bird sound: Untung Sarmawi, “Eclectus Parrot (Eclectus roratus cornelia), XC1183196”, Xeno-canto
+Source: https://xeno-canto.org/1183196
+License: CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
+Changes: excerpts, low-cut filter, fades, level adjustment and WAV conversion.
+編集内容：切り出し、低域カット、フェード、音量調整、WAV化。
+
+任意表記（オカメインコ・キュウカンチョウ、CC0）
+Cockatiel recording: Nonbinary-Naturalist, iNaturalist observation 91077575 / sound 291353.
+https://www.inaturalist.org/observations/91077575
+Common Hill Myna recording: Kalvin Chan, iNaturalist observation 323453727 / sound 1679502.
+https://www.inaturalist.org/observations/323453727
+CC0 1.0 — https://creativecommons.org/publicdomain/zero/1.0/

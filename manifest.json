@@ -1,0 +1,2 @@
+{"name":"まねして！小鳥ちゃん","short_name":"小鳥ちゃん","description":"インコ達にマイクで何度も話しかけると、言葉をまねして覚える育成ゲーム。","start_url":"./","scope":"./","display":"standalone","orientation":"portrait","background_color":"#16261d","theme_color":"#16261d","lang":"ja",
+"icons":[{"src":"img/icon192.png","sizes":"192x192","type":"image/png"},{"src":"img/icon512.png","sizes":"512x512","type":"image/png"},{"src":"img/icon512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}

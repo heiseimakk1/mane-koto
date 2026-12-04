@@ -39,3 +39,34 @@
 04_foley/eat_seed_crack.wav,0.421,0.000–0.421,aekanmaz_unlock.wav,aekanmaz,https://freesound.org/people/aekanmaz/sounds/405359/,CC0 1.0,https://creativecommons.org/publicdomain/zero/1.0/,Freesound HQ MP3。ひまわりの種を手で割ったフォーリー。
 04_foley/light_on.wav,0.261,0.019–0.280,Light Switch (on / off),Breviceps,https://freesound.org/people/Breviceps/sounds/457037/,CC0 1.0,https://creativecommons.org/publicdomain/zero/1.0/,Freesound HQ MP3。同じ録音の1打目・2打目。オン／オフ割当はゲーム用。
 04_foley/light_off.wav,0.228,0.370–0.600,Light Switch (on / off),Breviceps,https://freesound.org/people/Breviceps/sounds/457037/,CC0 1.0,https://creativecommons.org/publicdomain/zero/1.0/,Freesound HQ MP3。同じ録音の1打目・2打目。オン／オフ割当はゲーム用。
+cockatiel/normal_01.mp3,0.927,1.64–2.53,291353.wav,Nonbinary-Naturalist,https://www.inaturalist.org/observations/91077575,CC0 1.0,https://creativecommons.org/publicdomain/zero/1.0/,ゲーム用：普段
+cockatiel/normal_02.mp3,0.707,4.25–4.92,291353.wav,Nonbinary-Naturalist,https://www.inaturalist.org/observations/91077575,CC0 1.0,https://creativecommons.org/publicdomain/zero/1.0/,ゲーム用：普段
+cockatiel/normal_03.mp3,1.067,17.45–18.48,291353.wav,Nonbinary-Naturalist,https://www.inaturalist.org/observations/91077575,CC0 1.0,https://creativecommons.org/publicdomain/zero/1.0/,ゲーム用：普段
+cockatiel/normal_04.mp3,1.157,21.15–22.27,291353.wav,Nonbinary-Naturalist,https://www.inaturalist.org/observations/91077575,CC0 1.0,https://creativecommons.org/publicdomain/zero/1.0/,ゲーム用：普段
+cockatiel/normal_05.mp3,0.887,31.19–32.04,291353.wav,Nonbinary-Naturalist,https://www.inaturalist.org/observations/91077575,CC0 1.0,https://creativecommons.org/publicdomain/zero/1.0/,ゲーム用：普段
+cockatiel/normal_06.mp3,0.727,49.64–50.33,291353.wav,Nonbinary-Naturalist,https://www.inaturalist.org/observations/91077575,CC0 1.0,https://creativecommons.org/publicdomain/zero/1.0/,ゲーム用：普段
+cockatiel/quiet_01.mp3,0.897,32.42–33.28,291353.wav,Nonbinary-Naturalist,https://www.inaturalist.org/observations/91077575,CC0 1.0,https://creativecommons.org/publicdomain/zero/1.0/,ゲーム用：静かめ
+cockatiel/quiet_02.mp3,0.827,65.39–66.18,291353.wav,Nonbinary-Naturalist,https://www.inaturalist.org/observations/91077575,CC0 1.0,https://creativecommons.org/publicdomain/zero/1.0/,ゲーム用：静かめ
+cockatiel/melodic_01.mp3,2.077,43.88–45.92,291353.wav,Nonbinary-Naturalist,https://www.inaturalist.org/observations/91077575,CC0 1.0,https://creativecommons.org/publicdomain/zero/1.0/,ゲーム用：歌っぽい
+cockatiel/melodic_02.mp3,1.407,57.69–59.06,291353.wav,Nonbinary-Naturalist,https://www.inaturalist.org/observations/91077575,CC0 1.0,https://creativecommons.org/publicdomain/zero/1.0/,ゲーム用：歌っぽい
+cockatiel/strong_01.mp3,1.017,40.99–41.97,291353.wav,Nonbinary-Naturalist,https://www.inaturalist.org/observations/91077575,CC0 1.0,https://creativecommons.org/publicdomain/zero/1.0/,ゲーム用：強め
+eclectus/normal_01.mp3,0.907,0.62–1.49,eclectus.mp3,Untung Sarmawi,https://xeno-canto.org/1183196,CC BY 4.0,https://creativecommons.org/licenses/by/4.0/,ゲーム用：普段
+eclectus/normal_02.mp3,0.917,10.00–10.88,eclectus.mp3,Untung Sarmawi,https://xeno-canto.org/1183196,CC BY 4.0,https://creativecommons.org/licenses/by/4.0/,ゲーム用：普段
+eclectus/normal_03.mp3,0.597,17.92–18.48,eclectus.mp3,Untung Sarmawi,https://xeno-canto.org/1183196,CC BY 4.0,https://creativecommons.org/licenses/by/4.0/,ゲーム用：普段
+eclectus/normal_04.mp3,0.847,23.69–24.50,eclectus.mp3,Untung Sarmawi,https://xeno-canto.org/1183196,CC BY 4.0,https://creativecommons.org/licenses/by/4.0/,ゲーム用：普段
+eclectus/normal_05.mp3,0.627,26.51–27.10,eclectus.mp3,Untung Sarmawi,https://xeno-canto.org/1183196,CC BY 4.0,https://creativecommons.org/licenses/by/4.0/,ゲーム用：普段
+eclectus/normal_06.mp3,0.697,35.41–36.07,eclectus.mp3,Untung Sarmawi,https://xeno-canto.org/1183196,CC BY 4.0,https://creativecommons.org/licenses/by/4.0/,ゲーム用：普段
+eclectus/normal_07.mp3,0.647,65.49–66.10,eclectus.mp3,Untung Sarmawi,https://xeno-canto.org/1183196,CC BY 4.0,https://creativecommons.org/licenses/by/4.0/,ゲーム用：普段
+eclectus/quiet_01.mp3,1.207,30.80–31.97,eclectus.mp3,Untung Sarmawi,https://xeno-canto.org/1183196,CC BY 4.0,https://creativecommons.org/licenses/by/4.0/,ゲーム用：静かめ
+eclectus/melodic_01.mp3,1.137,51.82–52.92,eclectus.mp3,Untung Sarmawi,https://xeno-canto.org/1183196,CC BY 4.0,https://creativecommons.org/licenses/by/4.0/,ゲーム用：歌っぽい
+eclectus/strong_01.mp3,1.657,43.66–45.28,eclectus.mp3,Untung Sarmawi,https://xeno-canto.org/1183196,CC BY 4.0,https://creativecommons.org/licenses/by/4.0/,ゲーム用：強め
+hill_myna/normal_01.mp3,0.507,3.00–3.47,1679502.wav,Kalvin Chan,https://www.inaturalist.org/observations/323453727,CC0 1.0,https://creativecommons.org/publicdomain/zero/1.0/,ゲーム用：普段
+hill_myna/normal_02.mp3,0.557,4.00–4.52,1679502.wav,Kalvin Chan,https://www.inaturalist.org/observations/323453727,CC0 1.0,https://creativecommons.org/publicdomain/zero/1.0/,ゲーム用：普段
+hill_myna/normal_03.mp3,0.647,24.56–25.17,1679502.wav,Kalvin Chan,https://www.inaturalist.org/observations/323453727,CC0 1.0,https://creativecommons.org/publicdomain/zero/1.0/,ゲーム用：普段
+hill_myna/normal_04.mp3,0.777,35.99–36.73,1679502.wav,Kalvin Chan,https://www.inaturalist.org/observations/323453727,CC0 1.0,https://creativecommons.org/publicdomain/zero/1.0/,ゲーム用：普段
+hill_myna/normal_05.mp3,0.777,37.74–38.48,1679502.wav,Kalvin Chan,https://www.inaturalist.org/observations/323453727,CC0 1.0,https://creativecommons.org/publicdomain/zero/1.0/,ゲーム用：普段
+hill_myna/normal_06.mp3,0.677,43.30–43.94,1679502.wav,Kalvin Chan,https://www.inaturalist.org/observations/323453727,CC0 1.0,https://creativecommons.org/publicdomain/zero/1.0/,ゲーム用：普段
+hill_myna/quiet_01.mp3,0.527,42.27–42.76,1679502.wav,Kalvin Chan,https://www.inaturalist.org/observations/323453727,CC0 1.0,https://creativecommons.org/publicdomain/zero/1.0/,ゲーム用：静かめ
+hill_myna/quiet_02.mp3,0.457,56.01–56.43,1679502.wav,Kalvin Chan,https://www.inaturalist.org/observations/323453727,CC0 1.0,https://creativecommons.org/publicdomain/zero/1.0/,ゲーム用：静かめ
+hill_myna/melodic_01.mp3,1.077,1.92–2.96,1679502.wav,Kalvin Chan,https://www.inaturalist.org/observations/323453727,CC0 1.0,https://creativecommons.org/publicdomain/zero/1.0/,ゲーム用：歌っぽい
+hill_myna/strong_01.mp3,0.817,29.16–29.94,1679502.wav,Kalvin Chan,https://www.inaturalist.org/observations/323453727,CC0 1.0,https://creativecommons.org/publicdomain/zero/1.0/,ゲーム用：強め
