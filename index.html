@@ -523,6 +523,8 @@ body.fwOpen .hud,body.fwOpen #toast,body.fwOpen #say,body.fwOpen #tut,body.fwOpe
   </details>
 </div></div>
 <script type="module">
+const TEST=/[?&]test\b/.test(location.search),TL={lv:-100,th:-46,deaf:false,log:null};   // 検証用ページ（?test）：別のセーブで、聞き取りの結果を見られる
+const tlog=o=>{if(TEST&&TL.log)TL.log(o)};
 import * as THREE from 'three';
 {
 let RH=240,RW=Math.round(RH*innerWidth/innerHeight);const UH=240;let UW=Math.round(UH*innerWidth/innerHeight);
@@ -1746,7 +1748,7 @@ async function idbDel(k){const db=await idb;if(!db)return;try{db.transaction('kv
 let words=[],links={},nameW=null,tmpl=[],thr=0,learnCount=0,wseq=1,cands=[];
 const strip=w=>w&&(({d,...o})=>o)(w);
 let saveWT=null;
-function packWords(){return{words:words.map(strip),nameW:strip(nameW),tmpl,thr,links,learnCount,wseq,cands:cands.map(c=>({id:c.id,F:c.F,n:c.n,last:c.last,pcm:c.pcm,f0:c.f0,sr:c.sr,dur:c.dur}))}}
+function packWords(){return{words:words.map(strip),nameW:strip(nameW),tmpl,thr,links,learnCount,wseq,cands:cands.map(c=>({id:c.id,F:c.F,n:c.n,last:c.last,pcm:c.pcm,f0:c.f0,sr:c.sr,dur:c.dur,memo:c.memo}))}}
 function unpackWords(s){s=s||{};cands=(s.cands||[]).map(c=>({...c,d:toF(c.pcm)}));words=(s.words||[]).map(w=>({...w,d:toF(w.pcm)}));nameW=s.nameW?{...s.nameW,d:toF(s.nameW.pcm)}:null;
   links=s.links||{};tmpl=s.tmpl||[];thr=s.thr||0;learnCount=s.learnCount||0;wseq=s.wseq||1}
 function saveWords(now){clearTimeout(saveWT);const id=G.cage;if(!id)return;const f=()=>idbPut('w_'+id,packWords());if(now)return f();saveWT=setTimeout(f,400)}
@@ -1817,7 +1819,7 @@ function onBlock(d){
   const n=d.length,sr=ctx.sampleRate;let s=0;for(let i=0;i<n;i++)s+=d[i]*d[i];const lv=10*Math.log10(s/n+1e-12),blk=new Float32Array(d);
   const deaf=ctx.currentTime<deafTo||['talk','think','called','off'].includes(VS)||slp>.4||overlayOpen()||!G.cage||act.n==='flyTo';
   if(!seg)fl=lv<fl?fl*.6+lv*.4:Math.min(fl+.015,-30);
-  const th=Math.max(-46,fl+13),on=lv>th;
+  const th=Math.max(-46,fl+13),on=lv>th;if(TEST){TL.lv=lv;TL.th=th;TL.deaf=deaf}
   if(deaf){seg=null;prevBlk=blk;return}
   if(!seg){if(on){seg={b:prevBlk?[prevBlk,blk]:[blk],last:prevBlk?2:1,len:(prevBlk?2:1)*n};hear()}prevBlk=blk;return}
   seg.b.push(blk);seg.len+=n;if(on)seg.last=seg.b.length;
@@ -1826,14 +1828,14 @@ function onBlock(d){
 function hear(){if(['idle','happy','confused','proud','listen'].includes(VS)){VS='listen';vsUntil=performance.now()+1500;if(act.n==='idle'||act.n==='listen')play('listen')}clearTimeout(uttT)}
 function flyBubble(){if(!bird()||FW.on)return;bubbles.push({mode:'fly',x:UW/2+(R()-.5)*UW*.3,y:UH+6,r:5,t:0,learned:false,ph:R()*6,fill:.15,tf:.15});blip(700,1100,.08,.05,'sine')}   // 話した言葉が泡になって小鳥の頭へ
 function finishSeg(S,n,sr){
-  const end=Math.min(S.last*n,MAXLEN*sr);if(end<sr*.15){endUtt();return}
+  const end=Math.min(S.last*n,MAXLEN*sr);if(end<sr*.15){tlog({kind:'tooShort'});endUtt();return}
   const raw=new Float32Array(end);let o=0;for(const b of S.b){if(o>=end)break;const k=Math.min(b.length,end-o);raw.set(b.subarray(0,k),o);o+=k}
   const x=resample(raw,sr),f0n=Math.min(x.length>>2,Math.round(SR*.012));for(let i=0;i<f0n;i++){x[i]*=i/f0n;x[x.length-1-i]*=i/f0n}
   const f0=pitch(x,SR)||170;if(!utt)utt={id:wseq++,items:[]};
   if(utt.items.length<6)utt.items.push({d:x,sr:SR,f0,u:utt.id,i:utt.items.length,wid:null,at:performance.now()});flyBubble();endUtt()}
 function endUtt(){clearTimeout(uttT);uttT=setTimeout(()=>{if(!utt||!utt.items.length){utt=null;if(VS==='listen')VS='idle';return}const u=utt;utt=null;
   if(window.TUT&&TUT.active&&!['words','talk'].includes(TUT.step)){if(VS==='listen')VS='idle';return}   // チュートリアル中（言葉の説明より前）は聞き流す
-  if(tutName())react(u);else if(VS==='naming'||!nameW)naming(u);else react(u)},650)}
+  if(tutName())react(u);else if(VS==='naming'||(!nameW&&!TEST)){tlog({kind:'naming',it:[...u.items].sort((a,b)=>b.d.length-a.d.length)[0]});naming(u)}else react(u)},650)}
 
 /* --- 名づけの儀式 --- */
 function startNaming(){takes=[];VS='naming';const nm=bird()&&bird().nick;say(nm?`「${nm}」と3回呼んでね（0/3）`:'この子に名前をつけよう。名前を3回呼んでね（0/3）',99)}
@@ -1856,17 +1858,17 @@ const decF=F=>F.filter((_,i)=>i%2===0);   // 比べる計算を軽くするた�
 const matchThr=()=>thr>0?clamp(thr*.95,6,30):12;
 function closest(F,dur,list,getF){let best=null,bd=1e9;for(const x of list){const xd=x.dur||(x.d?x.d.length/SR:0),r=dur/(xd||dur);if(r<.6||r>1.65)continue;const d=dtw(F,getF(x));if(d<bd){bd=d;best=x}}return[best,bd]}
 function wordF(w){if(!w.F)w.F=decF(feats(w.d));if(!w.dur)w.dur=w.d.length/SR;return w.F}
-function hearItem(it){const F=decF(feats(it.d)),dur=it.d.length/SR;if(F.length<4)return{};
+function hearItem(it){const F=decF(feats(it.d)),dur=it.d.length/SR;if(F.length<4){tlog({kind:'short',it});return{}}
   const [w,wd]=closest(F,dur,words.filter(x=>!x.special&&x.d),wordF);
-  if(w&&wd<matchThr()*.9){w.skill=Math.min(100,w.skill+5);it.wid=w.id;return{w}}                       // もう覚えている言葉：聞くほど上手になる
+  if(w&&wd<matchThr()*.9){w.skill=Math.min(100,w.skill+5);it.wid=w.id;tlog({kind:'word',it,w,dist:wd,thr:matchThr()*.9});return{w}}                       // もう覚えている言葉：聞くほど上手になる
   const now=Date.now(),[c,cd]=closest(F,dur,cands,x=>x.F);
-  if(c&&cd<matchThr()){c.n+=(now-c.last<REP_WIN?.5:1)*(1+.4*(AFF||0));c.last=now;c.pcm=toPcm(it.d);c.d=it.d;c.f0=it.f0;c.dur=dur;c.F=F;it.cid=c.id;return{c}}
-  const nc={id:'c'+(wseq++),F,n:1,last:now,pcm:toPcm(it.d),d:it.d,f0:it.f0,sr:SR,dur};cands.push(nc);it.cid=nc.id;
+  if(c&&cd<matchThr()){c.n+=(now-c.last<REP_WIN?.5:1)*(1+.4*(AFF||0));c.last=now;c.pcm=toPcm(it.d);c.d=it.d;c.f0=it.f0;c.dur=dur;c.F=F;it.cid=c.id;tlog({kind:'cand',it,c,dist:cd,thr:matchThr(),wd});return{c}}
+  const nc={id:'c'+(wseq++),F,n:1,last:now,pcm:toPcm(it.d),d:it.d,f0:it.f0,sr:SR,dur};cands.push(nc);it.cid=nc.id;tlog({kind:'new',it,c:nc,dist:c?cd:null,thr:matchThr(),wd});
   while(cands.length>CAND_MAX){const sc=x=>x.n-(now-x.last)/864e5*.5;let lo=null;for(const x of cands)if(x!==nc&&(!lo||sc(x)<sc(lo)))lo=x;cands=cands.filter(x=>x!==lo)}   // あまり聞かない古い言葉から忘れる
   return{c:nc}}
 const candById=id=>cands.find(c=>c.id===id);
 function learnCand(c){if(!c)return null;cands=cands.filter(x=>x!==c);
-  const w={id:'w'+(wseq++),pcm:c.pcm,d:c.d,sr:SR,f0:c.f0,skill:35,F:c.F,dur:c.dur};words.push(w);learnCount++;
+  const w={id:'w'+(wseq++),pcm:c.pcm,d:c.d,sr:SR,f0:c.f0,skill:35,F:c.F,dur:c.dur,memo:c.memo};words.push(w);learnCount++;
   while(words.length>cap()){const weak=words.filter(x=>x!==w&&!x.special).sort((a,b)=>a.skill-b.skill)[0];if(!weak)break;words=words.filter(x=>x!==weak);for(const k in links)if(k.includes(weak.id))delete links[k]}
   if(learnCount%6===0){G.nuts++;nutUI();setTimeout(()=>toast('ナッツをもらった！'),1800)}
   setTimeout(()=>addCoin(5,'言葉を覚えた！'),700);return w}
@@ -1881,10 +1883,10 @@ window.__cands=()=>JSON.stringify({cands:cands.map(c=>[c.id,+c.n.toFixed(2)]),wo
 const tutName=()=>window.TUT&&TUT.active&&TUT.nameLearn;
 function react(u){
   let best=1e9,bf=null;for(const it of u.items.slice(0,3)){const F=feats(it.d),d0=nameDist(F);if(d0<best){best=d0;bf=F}}
-  if(best<thr){called(bf);return}
+  if(best<thr){tlog({kind:'name',it:u.items[0],dist:best,thr});called(bf);return}
   uro=uro.filter(c=>performance.now()-c.at<90000);uro.push(...u.items);
   if(tutName()){for(const it of u.items){TUT.nameF.push(feats(it.d));if(TUT.nameF.length>4)TUT.nameF.shift()}}
-  const fresh=[];for(const it of u.items){const r=hearItem(it);if(r.c&&r.c.n>=LEARN_N){if(window.TUT)TUT.on('learned');const w=learnCand(r.c);if(w){it.wid=w.id;it.cid=null;fresh.push(w)}}}
+  const fresh=[];for(const it of u.items){const r=hearItem(it);if(r.c&&r.c.n>=LEARN_N){if(window.TUT)TUT.on('learned');const w=learnCand(r.c);if(w){it.wid=w.id;it.cid=null;fresh.push(w);tlog({kind:'learned',w})}}}
   saveWords();
   VS='think';vsUntil=performance.now()+rnd(700,1200);play('tilt');
   setTimeout(()=>{const c=vcfg();
@@ -1944,7 +1946,7 @@ function praise(p){
     if(it.wid){const w=wordById(it.wid);if(!w)continue;const before=stage(w.skill);w.skill=Math.min(100,w.skill+{nade:6,seed:12,nut:30}[p]);if(stage(w.skill)>before&&before>0)up=w;got.push(w);continue}
     const c=it.cid&&candById(it.cid);if(!c)continue;c.n=p==='nut'?Math.max(c.n,LEARN_N):c.n+inc;c.last=Date.now();
     bubbles.filter(x=>x.cid===c.id).forEach(x=>x.tf=clamp(c.n/LEARN_N,0,1));
-    if(c.n>=LEARN_N){if(window.TUT)TUT.on('learned');const w=learnCand(c);if(w){it.wid=w.id;it.cid=null;got.push(w);newW++;bubbles.filter(x=>x.cid===c.id).forEach(x=>{x.learned=true;x.gold=1});if(tutName())setTimeout(()=>makeName(w),1600)}}
+    if(c.n>=LEARN_N){if(window.TUT)TUT.on('learned');const w=learnCand(c);if(w){it.wid=w.id;it.cid=null;got.push(w);newW++;tlog({kind:'learned',w,by:p});bubbles.filter(x=>x.cid===c.id).forEach(x=>{x.learned=true;x.gold=1});if(tutName())setTimeout(()=>makeName(w),1600)}}
     else left=Math.max(left,LEARN_N-c.n)}
   const plain=got.filter(w=>!w.special);
   for(let i=0;i<plain.length-1;i++){const k=plain[i].id+'>'+plain[i+1].id;links[k]=(links[k]||0)+(p==='nut'?2:1)}
@@ -2434,7 +2436,7 @@ const COLOR_W={   // [出やすさ, レア度 0ノーマル〜3ミラクル]
 const COLOR_RANK=Object.fromEntries(Object.entries(COLOR_W).map(([sp,o])=>[sp,Object.fromEntries(Object.entries(o).map(([k,v])=>[k,v[1]]))]));
 const SP_TXT={インコ:'セキセイインコ',ヨウム:'ヨウム',キバタン:'キバタン'};
 const STAT_JP=[['mem','記憶力'],['mim','モノマネ'],['chat','おしゃべり'],['eat','食いしん坊']];
-const SAVE_KEY='oumu_game1';
+const SAVE_KEY=TEST?'oumu_test1':'oumu_game1';
 let G={birds:[],cage:null,stock:[],coin:0,tickets:{10:0,20:0,50:0},nuts:3,seeds:10,inhTix:0,first:true,day:'',daily:{},seq:1,speed:.85,drops:[],lastT:0};
 try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(s)G={...G,...s,tickets:{...G.tickets,...(s.tickets||{})}}}catch(e){}
 let saveMT=null;
@@ -2486,7 +2488,7 @@ async function switchTo(id,{greet=true}={}){
   VS=VS==='off'?'off':'idle';nextTalk=performance.now()+4000;updateFeeders();
   if(greet&&VS!=='off')setTimeout(greetIn,900)}
 function greetIn(){if(!bird())return;if(TUT.active)return;
-  if(!nameW){if(mic)startNaming();else if(micWant)say('マイクが使えないので、名前はまだ覚えられません',4);return}
+  if(!nameW){if(TEST)return;if(mic)startNaming();else if(micWant)say('マイクが使えないので、名前はまだ覚えられません',4);return}
   const sel=[{wid:'name'}];if(words.length&&R()<.6){const w=[...words].sort((a,b)=>b.skill-a.skill)[0];sel.push({wid:w.id})}
   play('spread');setTimeout(()=>speak(sel,'called'),700)}
 
@@ -2827,7 +2829,7 @@ const TUT={active:false,step:null,mode:'main',allow:[],allowGl:false,
   MAIN:['feather','shop','shop2','feed','words','name','talk','clean','water','food','aff','aff2','end'],
   INH:['inh1','inh2','inh3','inh4'],
   start(){if(G.tut==='done'){this.active=false;return}this.mode='main';this.steps=this.MAIN;this.active=true;G.tut='run';saveMeta();this.go(G.tutStep&&this.MAIN.includes(G.tutStep)?G.tutStep:'feather')},
-  startInh(){if(this.active||G.tutInh)return;this.mode='inh';this.steps=this.INH;this.active=true;G.tutInh='run';saveMeta();this.go('inh1')},
+  startInh(){if(this.active||G.tutInh||TEST)return;this.mode='inh';this.steps=this.INH;this.active=true;G.tutInh='run';saveMeta();this.go('inh1')},
   go(s){this.step=s;if(this.mode==='main'){G.tutStep=s;saveMeta()}tring(null);this.allow=[];this.allowGl=false;dim(false);const f=this['s_'+s];if(f)f.call(this)},
   next(){const i=this.steps.indexOf(this.step);if(i>=this.steps.length-1){this.finish();return}this.go(this.steps[i+1])},
   finish(){panel(null);tring(null);dim(false);this.active=false;this.allow=[];if(this.mode==='main'){G.tut='done';if(!nameW&&mic)setTimeout(startNaming,900)}else G.tutInh='done';saveMeta()},
@@ -3173,6 +3175,7 @@ document.getElementById('startBtn').onclick=async()=>{
   const ok=micWant?await openMic():true;micUI();if(!micWant)setTimeout(()=>toast('話しかける時は「おはなし」ボタンを押してね'),600);
   st.classList.remove('on');VS='idle';
   if(!ok){micUI();setTimeout(()=>toast('マイクが使えないので、声の機能はお休みです'),600)}
+  if(TEST){await testSetup();return}
   if(G.first||!bird()){startGacha(10,true);return}
   unpackWords(await idbGet('w_'+G.cage));daily();if(G.tut==='run'){TUT.active=true;setTimeout(()=>{TUT.active=false;TUT.start()},1200)}else setTimeout(greetIn,700)};
 // 声の速さ
@@ -3190,12 +3193,103 @@ function askYesNo(title,text,yesLabel,onYes){const w=el('div','askWrap');const d
 const restart=()=>askYesNo('本当にはじめから遊びますか？','いま一緒にいる鳥、覚えた言葉、はね、お迎え券がすべて消えます。\n元にはもどせません。','はじめから遊ぶ',()=>askYesNo('最後の確認','本当にすべて消して、さいしょからやり直しますか？','すべて消す',wipeAll));
 // 開発者モード：?dev で開く、または「ジャイロで見回す」を5秒長押し。種・ナッツ99個、はね無限
 let DEV=/[?&]dev\b/.test(location.search)||localStorage.getItem('oumu_dev')==='1';
-function devTick(){if(!DEV)return;G.coin=999999;G.seeds=99;G.nuts=99;coinUI();nutUI()}
+function devTick(){if(TEST){G.seeds=99;G.nuts=99;nutUI()}if(!DEV)return;G.coin=999999;G.seeds=99;G.nuts=99;coinUI();nutUI()}
 function setDev(on){DEV=on;try{localStorage.setItem('oumu_dev',on?'1':'0')}catch(e){}document.body.classList.toggle('devMode',on);if(on)devTick();else{G.coin=Math.min(G.coin,2000);G.seeds=Math.min(G.seeds,10);G.nuts=Math.min(G.nuts,3);saveMeta();coinUI();nutUI()}}
 setDev(DEV);setInterval(devTick,500);
 {const gb=document.getElementById('gyroBtn');let tm=null,fired=false;const st=e=>{fired=false;clearTimeout(tm);tm=setTimeout(()=>{fired=true;setDev(!DEV);sfx.fanfare();toast(DEV?'開発者モード：オン（種・ナッツ99個、はね無限）':'開発者モード：オフ');if(navigator.vibrate)navigator.vibrate(80)},5000)},en=()=>clearTimeout(tm);
   gb.addEventListener('pointerdown',st);for(const ev of['pointerup','pointerleave','pointercancel'])gb.addEventListener(ev,en);gb.addEventListener('click',e=>{if(fired){e.stopImmediatePropagation();e.preventDefault();fired=false}},true)}
 document.getElementById('restartBtn').onclick=()=>{sfx.click();restart()};
+/* ==================== 検証用ページ（?test） ==================== */
+async function testSetup(){
+  const want=[['インコ','ノーマル','インコ'],['キバタン','ふつう','オウム'],['ヨウム','ふつう','ヨウム']];
+  for(const [sp,v,nick] of want)if(!G.birds.some(b=>b.test&&b.sp===sp)){const b=rollBird(),r=PITCH[sp];
+    Object.assign(b,{sp,v,nick,shiny:false,rank:0,pitch:Math.round((r[0]+r[1])/2),pitchV:2,pers:'まじめ',st:{mem:5,mim:3,chat:3,eat:3},named:true,test:1});G.birds.push(b)}
+  G.first=false;G.tut='done';G.stock=[];const cur=bird()||G.birds.find(b=>b.test&&b.sp==='インコ');G.cage=null;await switchTo(cur.id);saveMeta();tpBuild()}
+if(TEST){document.getElementById('startBtn').textContent='検証をはじめる';document.title='検証｜まねして！小鳥ちゃん'}
+const TP={tab:'log',logs:[],open:true,sig:''};
+const tpOrder=['インコ','キバタン','ヨウム'],tpLabel={インコ:'インコ',キバタン:'オウム',ヨウム:'ヨウム'};
+const tpBirds=()=>tpOrder.map(sp=>G.birds.find(b=>b.test&&b.sp===sp)).filter(Boolean);
+const wLabel=w=>w?(w.id==='name'?'名前':(w.memo||'言葉'+w.id.replace(/\D/g,''))):'？';
+const cLabel=c=>c?(c.memo||'候補'+c.id.replace(/\D/g,'')):'？';
+const f1=v=>v==null?'-':v.toFixed(1);
+function rawPlay(d){audio();if(!d)return;let pk=0;for(let i=0;i<d.length;i++)pk=Math.max(pk,Math.abs(d[i]));const b=ctx.createBuffer(1,d.length,SR);b.getChannelData(0).set(d);
+  const s=ctx.createBufferSource(),g=ctx.createGain();g.gain.value=clamp(.6/(pk||1),.5,6)*VOL.voice;s.buffer=b;s.connect(g);g.connect(ctx.destination);s.start();deafTo=Math.max(deafTo,ctx.currentTime+b.duration+.45)}
+function playAs(w,pitchHz,t){const rate=Math.round(clamp(pitchHz/(w.f0||170),.8,4.5)*10)/10,b=abuf(w.d,w.sr||SR,Math.pow(rate,.85)/G.speed);let pk=0;for(let i=0;i<w.d.length;i++)pk=Math.max(pk,Math.abs(w.d[i]));
+  const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.playbackRate.value=rate;g.gain.value=clamp(.6/(pk||1),.5,6);s.connect(g);g.connect(fx);s.start(t);const d=b.duration/rate;deafTo=Math.max(deafTo,t+d+.45);return d}
+function compare3(w){audio();if(!w||!w.d)return;let t=ctx.currentTime+.1;tpBirds().forEach((b,i)=>{const at=t;setTimeout(()=>toast(tpLabel[b.sp]+'の声（'+b.pitch+'Hz）'),Math.max(0,(at-ctx.currentTime)*1000));t+=playAs(w,b.pitch,at)+.5})}
+TL.log=o=>{const e={t:new Date(),kind:o.kind,d:o.it&&o.it.d,f0:o.it&&o.it.f0};const dd=`（ちがい ${f1(o.dist)}／${f1(o.thr)}以下なら同じ）`;
+  e.txt={tooShort:'短すぎて聞き流した（0.15秒未満）',short:'短すぎて比べられなかった',
+    naming:`名前の登録に使った（${(takes.length||0)+1}/3）`,
+    name:'名前と判定 → 振り向く'+dd,
+    word:`覚えた言葉「${wLabel(o.w)}」と同じと判定`+dd,
+    cand:`覚えかけ「${o.c&&cLabel(o.c)}」と同じ → ${o.c&&f1(o.c.n)}/${LEARN_N}回`+dd,
+    new:'新しい言葉として記録 1/'+LEARN_N+(o.dist!=null?`（いちばん近い候補とのちがい ${f1(o.dist)}／${f1(o.thr)}以下なら同じ）`:''),
+    learned:`「${wLabel(o.w)}」を覚えた！`+(o.by?`（${{nade:'なでた',seed:'種',nut:'ナッツ'}[o.by]}で）`:'（5回聞いた）')}[o.kind]||o.kind;
+  e.cls={word:'ok',name:'ok',learned:'gold',cand:'mid',new:'mid',naming:'mid'}[o.kind]||'ng';
+  const top=TP.logs[0];if(top&&top.kind===e.kind&&!e.d&&(e.t-top.t)<20000){top.cnt=(top.cnt||1)+1;top.t=e.t}else TP.logs.unshift(e);TP.logs.length=Math.min(TP.logs.length,40);if(TP.tab==='log')tpRender();else tpTabs()};
+function tpBuild(){
+  if(document.getElementById('tp'))return;
+  const st=document.createElement('style');st.textContent=`#tp{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 60px);width:min(500px,calc(100vw - 12px));z-index:80;background:rgba(255,248,236,.97);color:var(--ink);font:13px/1.4 "DotGothic16",monospace;border:3px solid var(--ink);box-shadow:0 4px 0 rgba(0,0,0,.25);-webkit-user-select:text;user-select:text}
+#tp .hd{display:flex;gap:4px;align-items:center;padding:4px;background:#ffe8a8;border-bottom:3px solid var(--ink)}
+#tp .hd b{font-size:12px;margin-right:2px;white-space:nowrap}
+#tp button{appearance:none;font:13px/1.1 "DotGothic16";color:var(--ink);background:#fffdf6;border:2px solid var(--ink);padding:5px 7px;min-height:30px;cursor:pointer;white-space:nowrap}
+#tp button[aria-pressed=true]{background:var(--ink);color:#fff8ec}
+#tp .sp{flex:1;display:flex;gap:3px}#tp .sp button{flex:1}
+#tp .stat{display:flex;gap:6px;align-items:center;padding:4px 6px;border-bottom:2px dashed #d9c39a}
+#tp .meter{flex:1;height:10px;background:#e9dcc2;position:relative;border:2px solid var(--ink)}#tp .meter i{position:absolute;left:0;top:0;bottom:0;background:#5bb26a}#tp .meter u{position:absolute;top:-3px;bottom:-3px;width:2px;background:#c8452c}
+#tp .tabs{display:flex;gap:3px;padding:4px 6px}#tp .tabs button{flex:1}
+#tp .bd{max-height:34vh;overflow:auto;padding:0 6px 6px;-webkit-overflow-scrolling:touch}
+#tp .row{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:5px 0;border-bottom:1px solid #e2cfa8}#tp .row .tx{flex:1 1 150px}
+#tp .row .tx{flex:1;min-width:0;word-break:break-all}
+#tp .row small{color:#8a6a4a}
+#tp .ok .tx{color:#2e7d3a}#tp .gold .tx{color:#b07a00;font-weight:bold}#tp .mid .tx{color:#3b2418}#tp .ng .tx{color:#a33}
+#tp .bar{display:inline-block;width:60px;height:8px;background:#e9dcc2;border:1px solid var(--ink);vertical-align:middle}#tp .bar i{display:block;height:100%;background:#ff5fa8}
+#tp .tools{display:flex;gap:4px;flex-wrap:wrap;padding:6px 0}
+#tp .memo{font:13px "DotGothic16";width:7em;border:2px solid var(--ink);padding:3px;background:#fff}
+#tp.min .stat,#tp.min .tabs,#tp.min .bd{display:none}`;document.head.append(st);
+  const p=el('div');p.id='tp';p.innerHTML=`<div class="hd"><b>検証</b><div class="sp"></div><button id="tpMin" type="button">たたむ</button></div>
+<div class="stat"><span id="tpVS">-</span><div class="meter"><i id="tpLv"></i><u id="tpTh"></u></div></div><div class="tabs"></div><div class="bd"></div>`;document.body.append(p);
+  p.querySelector('#tpMin').onclick=e=>{TP.open=!TP.open;p.classList.toggle('min',!TP.open);e.currentTarget.textContent=TP.open?'たたむ':'ひらく'};
+  for(const ev of['pointerdown','touchstart','click'])p.addEventListener(ev,e=>e.stopPropagation());
+  tpRender();setInterval(tpTick,120)}
+const VS_JP={off:'マイク：オフ',idle:'待機中（話しかけてOK）',listen:'聞いてる…',think:'考え中…',talk:'しゃべり中（聞こえない）',wait:'ほめ待ち（泡の輪っかがあるうち）',naming:'名前の登録中',called:'名前に反応',happy:'よろこび中',proud:'自慢中',confused:'？'};
+let tpN=0;
+function tpTick(){const p=document.getElementById('tp');if(!p)return;
+  const vs=document.getElementById('tpVS');vs.textContent=!mic?'マイク：オフ（おはなしを押す）':TL.deaf&&VS==='idle'?'いまは聞いていない':(VS_JP[VS]||VS);
+  const k=v=>clamp((v+70)/60,0,1)*100;document.getElementById('tpLv').style.width=k(TL.lv)+'%';document.getElementById('tpTh').style.left=k(TL.th)+'%';
+  if(++tpN%6)return;const sig=[G.cage,TP.tab,words.length,words.map(w=>w.skill).join(),cands.map(c=>c.n.toFixed(1)).join(),!!nameW].join('|');if(sig!==TP.sig&&TP.tab!=='log'){tpRender()}else if(sig!==TP.sig)tpTabs();TP.sig=sig}
+function tpTabs(){const p=document.getElementById('tp');if(!p)return;
+  const sp=p.querySelector('.sp');sp.innerHTML='';for(const b of tpBirds()){const x=el('button',null,tpLabel[b.sp]);x.type='button';x.setAttribute('aria-pressed',G.cage===b.id);x.onclick=async()=>{if(G.cage===b.id||switching)return;sfx.click();await switchTo(b.id);TP.logs.unshift({t:new Date(),txt:`── ${tpLabel[b.sp]}に切り替え（覚えた言葉はこの子だけのもの）──`,cls:'mid'});tpRender()};sp.append(x)}
+  const tb=p.querySelector('.tabs');tb.innerHTML='';[['log','聞き取り'],['words',`覚えた言葉(${words.length+(nameW?1:0)})`],['cands',`覚えかけ(${cands.length})`]].forEach(([k,l])=>{const x=el('button',null,l);x.type='button';x.setAttribute('aria-pressed',TP.tab===k);x.onclick=()=>{TP.tab=k;tpRender()};tb.append(x)})}
+const tb2=(l,fn)=>{const x=el('button',null,l);x.type='button';x.onclick=e=>{e.stopPropagation();fn()};return x};
+function memoIn(o){const i=el('input','memo');i.placeholder='メモ（例：おはよう）';i.value=o.memo||'';i.onchange=()=>{o.memo=i.value.trim()||undefined;saveWords(true);TP.sig=''};i.onkeydown=e=>e.stopPropagation();return i}
+function tpRender(){const p=document.getElementById('tp');if(!p)return;tpTabs();const bd=p.querySelector('.bd');bd.innerHTML='';
+  if(TP.tab==='log'){
+    const tl=el('div','tools');tl.append(el('small',null,'話しかけると、聞こえた声がどう判定されたかがここに出ます。▶で自分の声を聞けます。'));bd.append(tl);
+    if(!TP.logs.length)bd.append(el('div','row',  'まだ何も聞いていません'));
+    for(const e of TP.logs){const r=el('div','row '+(e.cls||''));const tm=e.t.toTimeString().slice(0,8);const tx=el('div','tx');tx.append(el('small',null,tm+' '),document.createTextNode(e.txt+(e.cnt>1?` ×${e.cnt}`:'')));r.append(tx);if(e.d)r.append(tb2('▶自分',()=>rawPlay(e.d)));bd.append(r)}
+    const cl=el('div','tools');cl.append(tb2('ログを消す',()=>{TP.logs=[];tpRender()}));bd.append(cl)}
+  else if(TP.tab==='words'){
+    const all=[...(nameW?[nameW]:[]),...words];
+    if(!all.length)bd.append(el('div','row','まだ覚えた言葉はありません。同じ言葉を5回話しかけるか、まねした時にナッツをあげると覚えます。'));
+    for(const w of all){const r=el('div','row ok');const tx=el('div','tx');tx.append(document.createTextNode(wLabel(w)+' '),el('small',null,`上手さ${Math.round(w.skill)} ・${f1(w.d.length/SR)}秒`));r.append(tx);
+      if(w.id!=='name')r.append(memoIn(w));
+      r.append(tb2('▶しゃべる',()=>{if(['talk','think'].includes(VS))return;speak([{wid:w.id}],'proud')}),tb2('▶元',()=>rawPlay(w.d)),tb2('3羽で',()=>compare3(w)));
+      if(w.id!=='name')r.append(tb2('×',()=>{words=words.filter(x=>x!==w);for(const k in links)if(k.includes(w.id))delete links[k];saveWords(true);tpRender()}));bd.append(r)}
+    const tl=el('div','tools');
+    tl.append(tb2(nameW?'名前を登録しなおす':'名前を登録する（3回呼ぶ）',()=>{startNaming();TP.tab='log';tpRender()}));
+    tl.append(tb2('この子の言葉を全部消す',()=>askYesNo('この子の言葉を全部消しますか？','覚えた言葉・覚えかけ・名前が消えます（検証用のデータだけです）。','消す',()=>{words=[];cands=[];nameW=null;tmpl=[];thr=0;links={};saveWords(true);tpRender()})));
+    bd.append(tl);bd.append(el('small',null,'「3羽で」：同じ言葉を インコ→オウム→ヨウム の声の高さで続けて再生します。'))}
+  else{
+    const cs=[...cands].sort((a,b)=>b.n-a.n);
+    if(!cs.length)bd.append(el('div','row','覚えかけの言葉はありません'));
+    for(const c of cs){const r=el('div','row mid');const tx=el('div','tx');const bar=el('span','bar');const i=el('i');i.style.width=clamp(c.n/LEARN_N,0,1)*100+'%';bar.append(i);
+      tx.append(document.createTextNode(cLabel(c)+' '),bar,el('small',null,` ${f1(c.n)}/${LEARN_N}回`));r.append(tx,memoIn(c));
+      r.append(tb2('▶元',()=>rawPlay(c.d)),tb2('▶まね',()=>{if(['talk','think'].includes(VS))return;playItems([{d:c.d,sr:SR,f0:c.f0,skill:4+clamp(c.n/LEARN_N,0,1)*30}],{bub:false})}),
+        tb2('覚えさせる',()=>{c.n=LEARN_N;const w=learnCand(c);if(w){w.memo=c.memo;tlog({kind:'learned',w,by:'nut'})}saveWords(true);tpRender()}),
+        tb2('×',()=>{cands=cands.filter(x=>x!==c);saveWords(true);tpRender()}));bd.append(r)}
+    bd.append(el('small',null,`同じ言葉を${MIMIC_N}回聞くとまねしはじめ、${LEARN_N}回で覚えます（1分以内のくり返しは0.5回）。`))}}
+
 document.getElementById('howBtn').onclick=()=>{sfx.click();document.getElementById('panel').classList.remove('on');openSheet('how')};
 document.getElementById('titleBtn').onclick=async()=>{sfx.click();try{await saveWords(true)}catch(e){}G.lastT=Date.now();try{localStorage.setItem(SAVE_KEY,JSON.stringify(G))}catch(e){}location.reload()};   // 保存してからタイトル画面へ
 document.getElementById('resetBtn').onclick=()=>{sfx.click();restart()};
