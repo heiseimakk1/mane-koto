@@ -1692,7 +1692,9 @@ function handTop(){camera.updateMatrixWorld(true);_ht.set(-.08,.43,.04);hand.loc
 window.__hand=()=>{setMode('free');HAND.on=true;HAND.k=1;FREE.on=true;FREE.fly=null;FREE.spot='hand';act={n:'idle',t:0,d:0};queue=[]};
 let AFF=.3;
 function saveAff(){let bb=null;try{bb=bird()}catch(e){}if(bb){bb.aff=AFF;saveMeta()}const t=document.getElementById('affTxt');if(t)t.textContent='なかよし度：'+'♥'.repeat(Math.round(AFF*5))+'♡'.repeat(5-Math.round(AFF*5))+'（高いほど手にのりやすい）'}
-function toast(m){const t=document.getElementById('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',2200)}
+function toast(m){const t=document.getElementById('toast'),tu=document.getElementById('tut');t.textContent=m;
+  if(window.TUT&&TUT.active&&tu&&getComputedStyle(tu).display!=='none'&&!tu.classList.contains('low')){t.style.top=Math.round(tu.getBoundingClientRect().bottom+8)+'px';t.style.zIndex=91}else{t.style.top='';t.style.zIndex=''}   // チュートリアルの説明にかくれないように、その下に出す
+  t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',2200)}
 function updateHand(dt){
   HAND.k+=((HAND.on?1:0)-HAND.k)*Math.min(1,dt*5);hand.visible=HAND.k>.02;hand.position.y=lerp(-2.6,-1.25,smooth(HAND.k));
   if(HAND.on&&CAM.k>.9&&FREE.spot!=='hand'&&act.n!=='flyTo'&&slp<.5){HAND.tryT-=dt;
@@ -1924,7 +1926,8 @@ const strip=w=>w&&(({d,...o})=>o)(w);
 let saveWT=null;
 function packWords(){return{words:words.map(strip),nameW:strip(nameW),tmpl,thr,links,learnCount,wseq,cands:cands.map(c=>({id:c.id,F:c.F,n:c.n,last:c.last,pcm:c.pcm,f0:c.f0,sr:c.sr,dur:c.dur,memo:c.memo,ctx:c.ctx}))}}
 function unpackWords(s){s=s||{};cands=(s.cands||[]).map(c=>({...c,d:toF(c.pcm)}));words=(s.words||[]).map(w=>({...w,d:toF(w.pcm)}));nameW=s.nameW?{...s.nameW,d:toF(s.nameW.pcm)}:null;
-  links=s.links||{};tmpl=s.tmpl||[];thr=Math.min(s.thr||0,NAME_MAX);learnCount=s.learnCount||0;wseq=s.wseq||1}
+  links=s.links||{};tmpl=s.tmpl||[];thr=Math.min(s.thr||0,NAME_MAX);learnCount=s.learnCount||0;wseq=s.wseq||1;cleanTmpl()}
+function cleanTmpl(){if(!nameW||!nameW.d)return;const nf=feats(nameW.d),k=tmpl.filter(t=>dtw(t,nf)<14);tmpl=k.length?k:[nf]}   // 名前のお手本に、名前と似ていない声（ほかの言葉）が混ざっていたら外す
 addEventListener('pagehide',()=>{byeMark();saveWords(true)});document.addEventListener('visibilitychange',()=>{if(document.hidden){byeMark();saveWords(true)}});   // 閉じる時は待たずに保存
 function saveWords(now){clearTimeout(saveWT);const id=G.cage;if(!id)return;const f=()=>idbPut('w_'+id,packWords());if(now)return f();saveWT=setTimeout(f,400)}
 
@@ -2040,6 +2043,9 @@ let LS=null;const LSWIN=3.5;   // 覚えた言葉だけをしゃべった後、�
 let VS='off',vsUntil=0,nextTalk=0,uro=[],lastSel=null,winEnd=0,takes=[],calledF=null,calledAt=0;
 let seg=null,prevBlk=null,fl=-60,utt=null,uttT=null;
 const overlayOpen=()=>FW.on||document.querySelector('.ov.on,.sheetWrap.on,#panel.on')!==null;
+// 勝手に出てくる画面（案内・バナー）を今出してよいか。チュートリアル中・お迎え中・名前を覚える最中・ほかの画面が開いている時は待つ
+const popBusy=()=>overlayOpen()||document.querySelector('#mvp.on,#fxp.on,#deco.on,.askWrap')!==null||(window.TUT&&TUT.active)||VS==='naming'||document.body.classList.contains('gOpen');
+const FOREIGN=['how','radioSh','recSh','a2hs','clip','wsh'];   // チュートリアルで使わない画面
 async function openMic(){
   if(mic)return true;if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return false;
   try{const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
@@ -2058,8 +2064,10 @@ function onBlock(d){
   const quiet=(seg.b.length-seg.last)*n/sr;
   if(quiet>.12||seg.len>MAXLEN*sr){const S=seg;seg=null;prevBlk=blk;finishSeg(S,n,sr)}}
 function hear(){if(['idle','happy','confused','proud','listen'].includes(VS)){VS='listen';vsUntil=performance.now()+1500;if(act.n==='idle'||act.n==='listen')play('listen')}clearTimeout(uttT)}
-function knownBub(it){const b=it&&it.fb;if(b&&!b.dead){b.learned=true;b.kc=1}}   // こちらの泡：覚えている言葉だと分かったら黄色に
-function flyBubble(){if(!bird()||FW.on)return null;const b={mine:1,mode:'fly',x:UW/2+(R()-.5)*UW*.3,y:UH+6,r:5,t:0,learned:false,ph:R()*6,fill:.15,tf:.15};bubbles.push(b);blip(700,1100,.08,.05,'sine');return b}   // 話した言葉が泡になって小鳥の頭へ
+function knownBub(it){const b=it&&it.fb;if(b&&!b.dead&&!b.learned){b.learned=true;b.kc=1;b.judged=1;b.flash=.6;b.hold=.55;   // こちらの泡：覚えている言葉だと分かったら黄色に。その場で少し止まって、パッと光る
+  blip(1100,1650,.12,.06,'triangle');for(let i=0;i<10;i++){const a=i/10*6.283;parts.push({k:'s',x:b.x+Math.cos(a)*b.r,y:b.y+Math.sin(a)*b.r,vx:Math.cos(a)*.55,vy:Math.sin(a)*.55-.1,l:.5})}}}
+function judgedBub(u){u.items.forEach(it=>{if(it.fb)it.fb.judged=1})}   // 判定が終わった泡は頭へ向かってよい
+function flyBubble(){if(!bird()||FW.on)return null;const b={mine:1,mode:'fly',x:UW/2+(R()-.5)*UW*.3,y:UH+6,r:5,t:0,learned:false,ph:R()*6,ox:(R()-.5)*12,wa:0,fill:.15,tf:.15};bubbles.push(b);blip(700,1100,.08,.05,'sine');return b}   // 話した言葉が泡になって小鳥の頭へ
 function finishSeg(S,n,sr){
   const end=Math.min(S.last*n,MAXLEN*sr);if(end<sr*.15){tlog({kind:'tooShort'});endUtt();return}
   const raw=new Float32Array(end);let o=0;for(const b of S.b){if(o>=end)break;const k=Math.min(b.length,end-o);raw.set(b.subarray(0,k),o);o+=k}
@@ -2067,11 +2075,16 @@ function finishSeg(S,n,sr){
   const f0=pitch(x,SR)||170;if(!utt)utt={id:wseq++,items:[]};
   if(utt.items.length<6){{const it={d:x,sr:SR,f0,u:utt.id,i:utt.items.length,wid:null,at:performance.now()};utt.items.push(it);it.fb=flyBubble()}}else tlog({kind:'over'});endUtt()}
 function endUtt(){clearTimeout(uttT);uttT=setTimeout(()=>{if(!utt||!utt.items.length){utt=null;if(VS==='listen')VS='idle';return}const u=utt;utt=null;
-  if(window.TUT&&TUT.active&&!['words','talk'].includes(TUT.step)){tlog({kind:'tut'});if(VS==='listen')VS='idle';return}   // チュートリアル中（言葉の説明より前）は聞き流す
-  if(tutName())react(u);else if(VS==='naming'||(!nameW&&!TEST)){tlog({kind:'naming',it:[...u.items].sort((a,b)=>b.d.length-a.d.length)[0]});naming(u)}else react(u)},650)}
+  if(window.TUT&&TUT.active&&!['words','talk'].includes(TUT.step)){tlog({kind:'tut'});judgedBub(u);if(VS==='listen')VS='idle';return}   // チュートリアル中（言葉の説明より前）は聞き流す
+  if(tutName())react(u);else if(VS==='naming'||(!nameW&&!TEST)){tlog({kind:'naming',it:[...u.items].sort((a,b)=>b.d.length-a.d.length)[0]});naming(u)}else react(u);judgedBub(u)},650)}
 
 /* --- 名づけの儀式 --- */
 function startNaming(){takes=[];VS='naming';const nm=bird()&&bird().nick;say(nm?`「${nm}」と3回呼んでね（0/3）`:'この子に名前をつけよう。名前を3回呼んでね（0/3）',99)}
+let RENAME=false;
+async function renameStart(){if(!bird())return;   // 名前を覚えるイベント：マイクをつけて「名前を3回呼んでね」
+  if(!mic){micWant=true;const ok=await openMic();micUI();if(!ok){toast('マイクが使えません（ブラウザの許可を確認してください）');return}}
+  sfx.chirp();startNaming()}
+function forgetName(){nameW=null;tmpl=[];thr=0;calledF=null;saveWords(true)}
 function naming(u){
   if(VS!=='naming')startNaming();
   const it=[...u.items].sort((a,b)=>b.d.length-a.d.length)[0];takes.push(it);
@@ -2080,7 +2093,7 @@ function naming(u){
   const ds=[dtw(fs[0],fs[1]),dtw(fs[0],fs[2]),dtw(fs[1],fs[2])];thr=clamp(Math.max(...ds)*1.35,4,NAME_MAX);
   const mid=[...takes].sort((a,b)=>a.d.length-b.d.length)[1];
   nameW={id:'name',pcm:toPcm(mid.d),d:mid.d,sr:SR,f0:mid.f0,skill:55,special:true,at:Date.now()};
-  const b=bird();if(b){b.named=true;saveMeta()}
+  const b=bird();if(b){b.named=true;saveMeta()}if(RENAME){RENAME=false;statAdd('rename')}
   VS='called';vsUntil=performance.now()+1400;sfx.fanfare();play('spread');for(let i=0;i<5;i++)setTimeout(()=>{const [hx,hy]=headPx();note(hx,hy)},i*120);
   say('名前を覚えた！ これからは呼ぶと振り向くよ',3.5);if(window.TUT)TUT.on('named');tip('talk','同じ言葉を何度も話しかけると覚えるよ。まねしてピンクの泡が出ているうちにほめると早く覚える',9,4500);setTimeout(()=>speak([{wid:'name'}],'called'),1300);saveWords()}
 
@@ -2109,7 +2122,7 @@ function learnCand(c){if(!c)return null;cands=cands.filter(x=>x!==c);
 window.__fly=()=>flyBubble();window.__featsOf=a=>JSON.stringify(decF(feats(Float32Array.from(a))).map(f=>Array.from(f)));window.__sayArr=a=>{const d=Float32Array.from(a);const u={id:wseq++,items:[{d,sr:SR,f0:pitch(d,SR)||170,u:0,i:0,wid:null,at:performance.now()}]};u.items[0].u=u.id;react(u);return JSON.stringify(words.map(w=>[w.id,w.mean,w.gv]))};window.__words=()=>JSON.stringify(words.map(w=>({id:w.id,skill:w.skill,mean:w.mean,gv:w.gv})));window.__refill=k=>refill(k);window.__stut=n=>{const r={};for(let i=0;i<n;i++){const o=stutter([{d:new Float32Array(16000).map((_,j)=>Math.sin(j/9)*(Math.sin(j/1600)+1.2)),fill:.4}]);const k=o.length===1?(o[0].cut?'途中まで':'ふつう'):o.every(x=>!x.cut||x.cut===o[0].cut)&&o.length>2&&o[0].cut===o[1].cut?'こんこんこん':'こん、こんに';r[k]=(r[k]||0)+1}return JSON.stringify(r)};window.__fakeSay=(kind=0,len=.7)=>{const n=Math.round(SR*len),d=new Float32Array(n);const f0=kind?220:170;let ph=0;
   for(let i=0;i<n;i++){const t=i/SR,q=i/n,f=f0*(1+(kind?.4*Math.sin(q*6):.3*q));ph+=f/SR;let s=0;const F1=kind?(400+600*q):(800-500*q),F2=kind?(2200-1200*q):(1100+900*Math.sin(q*3));
     for(let k=1;k<=18;k++){const fk=f*k,a=Math.exp(-(((fk-F1)/180)**2))+.6*Math.exp(-(((fk-F2)/260)**2))+.05;s+=Math.sin(2*Math.PI*ph*k)*a}d[i]=s*.08*Math.sin(Math.PI*q)*(1+.002*(Math.random()-.5))}
-  const u={id:wseq++,items:[{d,sr:SR,f0,u:0,i:0,wid:null,at:performance.now()}]};u.items[0].u=u.id;react(u);
+  const u={id:wseq++,items:[{d,sr:SR,f0,u:0,i:0,wid:null,at:performance.now()}]};u.items[0].u=u.id;if(VS==='naming')naming(u);else react(u);
   return JSON.stringify({cands:cands.map(c=>[c.id,c.n]),words:words.length})};
 window.__cands=()=>JSON.stringify({cands:cands.map(c=>[c.id,+c.n.toFixed(2)]),words:words.map(w=>[w.id,w.skill]),VS,gauge:+gauge.toFixed(2)});window.__praise=p=>praise(p);
 /* --- 聞いた →（名前？）→ 考える → まねする --- */
@@ -2123,7 +2136,8 @@ function react(u){
   u.items.forEach(it=>{if(it.wid)knownBub(it)});
   saveWords();
   VS='think';vsUntil=performance.now()+rnd(700,1200);play('tilt');
-  setTimeout(()=>{const c=vcfg();
+  setTimeout(()=>{if(VS!=='think')return;   // 考えている間に別のこと（名前を覚えるなど）が始まったら、まねはやめる
+    const c=vcfg();
     const ok=u.items.filter(it=>it.wid||(it.cid&&(candById(it.cid)||{n:0}).n>=(tutName()?1:MIMIC_N)));
     if(!ok.length){VS='idle';nextTalk=Math.max(nextTalk,performance.now()+5000);const [hx,hy]=headPx();parts.push({k:'q',x:hx+6,y:hy-10,vx:0,vy:-.06,l:1.3});   // まだ聞き覚えただけ：首をかしげる
       tip('repeat','同じ言葉を何度か話しかけると、まねしはじめるよ',6,600);return}
@@ -2168,7 +2182,7 @@ function praise(p){
   audio();const b=bird();
   if(VS==='naming'){sfx.tweet();return}
   if(p==='nut'&&G.nuts<=0){toast('ナッツがない… お店で買えるよ');return}
-  if(p==='nade'&&calledF&&performance.now()-calledAt<9000&&tmpl.length<6){tmpl.push(calledF);calledF=null;saveWords()}   // 呼んで振り向いた直後になでると、聞き分けが上手になる
+  if(p==='nade'&&calledF&&performance.now()-calledAt<9000&&tmpl.length<6&&nameW&&nameW.d&&dtw(calledF,feats(nameW.d))<14){tmpl.push(calledF);calledF=null;saveWords()}   // 呼んで振り向いた直後になでると、聞き分けが上手になる
   if(b)b.mood=Math.min(1,b.mood+.02);
   const open=lastSel&&VS==='wait'&&performance.now()<winEnd;
   if(!open&&LS&&performance.now()<LS.until){const L=LS;LS=null;   // 覚えた言葉（黄色の泡）をほめた：上手さが上がる
@@ -2249,6 +2263,9 @@ function startTalk(n){bubbles=[];gauge=0;
 function headPx(){const v=new THREE.Vector3();B.head.getWorldPosition(v);v.y+=.2;v.project(camera);return[(v.x*.5+.5)*UW,(-v.y*.5+.5)*UH]}
 function fillLv(x,y,r,k,pk){if(k<=0)return;const c1=pk?'#ffd6ea':'#bfe8ff',c2=pk?'#ff8cc0':'#6fbdf0';const top=y+r-2*r*k;for(let yy=-r;yy<=r;yy++){if(y+yy<top)continue;for(let xx=-r;xx<=r;xx++){if(Math.hypot(xx,yy)<=r-.3){u.fillStyle=y+yy<top+1?c1:c2;u.fillRect(Math.round(x+xx),Math.round(y+yy),1,1)}}}}   // 泡の中身：覚え具合
 function ring(x,y,r,k){const N=Math.max(24,Math.round(r*7));for(let i=0;i<N;i++){const a=-Math.PI/2+i/N*Math.PI*2,on=i/N<k;u.fillStyle=on?'#ff5fa8':'rgba(255,179,214,.45)';const px=Math.round(x+Math.cos(a)*r),py=Math.round(y+Math.sin(a)*r);u.fillRect(px,py,1,1);if(on){u.fillStyle='#3b2418';u.fillRect(Math.round(x+Math.cos(a)*(r+1)),Math.round(y+Math.sin(a)*(r+1)),1,1)}}}   // ほめ待ちの輪っか
+function roundB(x,y,r,bg,line,lv,k){x=Math.round(x);y=Math.round(y);const top=y+r-2*r*k;   // まんまるの泡（中身の量つき）：ふちは1ドットで、なめらかな円
+  for(let yy=-r-1;yy<=r+1;yy++)for(let xx=-r-1;xx<=r+1;xx++){const e=Math.hypot(xx,yy);
+    if(e<=r-.5){u.fillStyle=y+yy>=top?lv:bg;u.fillRect(x+xx,y+yy,1,1)}else if(e<=r+.5){u.fillStyle=line;u.fillRect(x+xx,y+yy,1,1)}}}
 function circ(x,y,r,col,fill){u.fillStyle=col;for(let yy=-r;yy<=r;yy++)for(let xx=-r;xx<=r;xx++){const d=Math.hypot(xx,yy);if(fill?d<=r-.5:(d<=r+.3&&d>r-.75))u.fillRect(Math.round(x+xx),Math.round(y+yy),1,1)}}
 const HEART=['.x.x.','xxxxx','xxxxx','.xxx.','..x..'];
 function drawUI(dt){
@@ -2258,16 +2275,21 @@ function drawUI(dt){
     if(b.fake&&(act.n==='talk'||act.n==='mono')&&b.mode==='hide'&&act.t>=b.at){b.mode='out';b.x=hx+10;b.y=hy+4}
     if(b.mode==='hide'||b.dead)continue;
     const fk=Math.min(1,dt*60);
-    if(b.mode==='fly'){b.t+=dt/.9;const q=Math.min(1,b.t),sx=b.sx??(b.sx=b.x),sy=b.sy??(b.sy=b.y),mx=(sx+hx)/2,my=Math.min(sy,hy)-UH*.12;b.x=(1-q)*(1-q)*sx+2*(1-q)*q*mx+q*q*hx;b.y=(1-q)*(1-q)*sy+2*(1-q)*q*my+q*q*(hy+2);b.r=5*(1-q*q*.8);
+    if(b.mode==='fly'){const HQ=.68;   // 判定が終わるまでは、頭の少し手前で迷うようにふわふわ待つ（最大4秒）
+      if(b.hold>0)b.hold-=dt;else b.t+=dt/.9;
+      const hov=!b.judged&&b.t>=HQ;if(hov){b.t=HQ;b.hv=(b.hv||0)+dt;if(b.hv>4)b.judged=1}
+      b.wa+=((hov||b.hold>0?1:0)-b.wa)*Math.min(1,dt*5);if(b.flash>0)b.flash-=dt;
+      const q=Math.min(1,b.t),sx=b.sx??(b.sx=b.x),sy=b.sy??(b.sy=b.y),mx=(sx+hx)/2,my=Math.min(sy,hy)-UH*.12,ht=(b.hv||0)+b.ph;const bx=(1-q)*(1-q)*sx+2*(1-q)*q*mx+q*q*hx,by=(1-q)*(1-q)*sy+2*(1-q)*q*my+q*q*(hy+2),ax=hx+b.ox*.6+Math.sin(ht*2.6)*4,ay=hy-16+Math.sin(ht*3.7)*2;b.x=bx+(ax-bx)*b.wa;b.y=by+(ay-by)*b.wa;   // 迷う場所は頭の少し上b.r=5*(1-q*q*.8)+b.wa*1.2+(b.flash>0?Math.sin(b.flash/.6*Math.PI)*2:0);
       if(q>=1){b.dead=1;blip(900,600,.06,.05,'sine');for(let i=0;i<5;i++)parts.push({k:'d',x:hx+(R()-.5)*4,y:hy,vx:(R()-.5)*.4,vy:-.2-R()*.3,l:.4,c:b.learned?'#f7e26b':'#bfe8ff'});continue}}
     if(b.rT&&(b.mode==='out'||b.mode==='stay'||b.mode==='hold')){b.r+=(b.rT-b.r)*.25*fk;if(Math.abs(b.rT-b.r)<.1){b.r=b.rT;b.rT=0}}
-    if(b.mode==='out'||b.mode==='stay'||b.mode==='hold'){const tx=hx+(si++-(n-1)/2)*15,ty=hy-16+Math.sin(performance.now()/500+(b.ph||0))*1.2;b.x+=(tx-b.x)*.15*fk;b.y+=(ty-b.y)*.15*fk}
+    if(b.mode==='out'||b.mode==='stay'||b.mode==='hold'){const tx=hx+(si++-(n-1)/2)*19,ty=hy-16+Math.sin(performance.now()/500+(b.ph||0))*1.2;b.x+=(tx-b.x)*.15*fk;b.y+=(ty-b.y)*.15*fk}
     if(b.gold&&!b.gfx){b.gfx=1;sfx.learn();for(let i=0;i<14;i++){const a=i/14*6.283;parts.push({k:'s',x:b.x+Math.cos(a)*b.r,y:b.y+Math.sin(a)*b.r,vx:Math.cos(a)*.7,vy:Math.sin(a)*.7-.2,l:.6})}}   // 覚えた！泡が黄色に
     if(b.mode==='in'){b.x+=(hx-b.x)*.25*fk;b.y+=(hy+2-b.y)*.25*fk;b.r*=Math.pow(.9,fk);if(b.r<1.6){b.dead=1;sfx.spon(b.big);if(b.big){play('haa');note(hx,hy)}}}
     if(b.mode==='pop'){b.dead=1;sfx.pop();for(let i=0;i<8;i++){const a=i/8*6.283;parts.push({k:'d',x:b.x+Math.cos(a)*b.r,y:b.y+Math.sin(a)*b.r,vx:Math.cos(a)*.5,vy:Math.sin(a)*.5,l:.5,c:'#e8f6ff'})}continue}
     const r=Math.round(b.r);
-    if(b.learned){circ(b.x,b.y,r,'rgba(242,208,107,.55)',1);circ(b.x,b.y,r,'#a87a28');circ(b.x,b.y,r-1,'#f7e26b')}
-    else if(!b.mine){b.fill=(b.fill||0)+((b.tf||0)-(b.fill||0))*.12;circ(b.x,b.y,r,'rgba(255,190,220,.45)',1);fillLv(b.x,b.y,r-1,b.fill,1);circ(b.x,b.y,r,'#c2457f');circ(b.x,b.y,r-1,'rgba(255,240,247,.95)');u.fillStyle='#fff';u.fillRect(Math.round(b.x+r*.6),Math.round(b.y+r*.2),1,1)}   // 小鳥がまねした・覚えかけの言葉＝ほめ待ちのピンクの泡
+    if(b.learned){if(b.flash>0)circ(b.x,b.y,r+2,'rgba(255,236,140,'+(b.flash/.6*.6).toFixed(2)+')',1);circ(b.x,b.y,r,'rgba(242,208,107,.55)',1);circ(b.x,b.y,r,'#a87a28');circ(b.x,b.y,r-1,'#f7e26b')}
+    else if(!b.mine){b.fill=(b.fill||0)+((b.tf||0)-(b.fill||0))*.12;const pr=r+2+(b.mode==='stay'?Math.round((Math.sin(performance.now()/260)+1)*.5):0);   // ほめ待ちのピンクの泡：ひと回り大きく、ゆっくり脈打つ
+      circ(b.x,b.y,pr+1,'rgba(255,120,180,.22)',1);roundB(b.x,b.y,pr,'rgba(255,214,234,.9)','#d2367a','#ff8cc0',b.fill);u.fillStyle='#fff';u.fillRect(Math.round(b.x-pr*.5),Math.round(b.y-pr*.55),2,1);u.fillRect(Math.round(b.x-pr*.6),Math.round(b.y-pr*.35),1,1);continue}   // 小鳥がまねした・覚えかけの言葉＝ほめ待ちのピンクの泡
     else{b.fill=(b.fill||0)+((b.tf||0)-(b.fill||0))*.12;circ(b.x,b.y,r,'rgba(190,230,255,.35)',1);fillLv(b.x,b.y,r-1,b.fill);circ(b.x,b.y,r,'#3d6fb8');circ(b.x,b.y,r-1,'rgba(255,255,255,.9)');u.fillStyle='#ffb3d6';u.fillRect(Math.round(b.x+r*.6),Math.round(b.y+r*.2),1,1);u.fillStyle='#9fd0f0';u.fillRect(Math.round(b.x-r*.3),Math.round(b.y+r*.7),1,1)}
     u.fillStyle='#fff';u.fillRect(Math.round(b.x-r*.5),Math.round(b.y-r*.55),2,1);
   }
@@ -2277,7 +2299,7 @@ function drawUI(dt){
     bubbles.filter(b=>b.learned&&b.mode==='out').forEach((b,i)=>setTimeout(()=>b.mode='in',i*150));
     bubbles.filter(b=>!b.learned&&b.mode==='out').forEach(b=>b.mode='stay');
     if(bubbles.some(b=>!b.learned))gauge=gaugeMax}
-  if(gauge>0){if(tutName()){gauge=Math.max(gauge,gaugeMax*.6);winEnd=performance.now()+PWIN*1000}else gauge-=dt;const k=Math.max(0,gauge/gaugeMax);for(const b of bubbles)if(b.mode==='stay'&&!b.dead&&b.x!==undefined)ring(b.x,b.y,Math.round(b.r)+3,k);
+  if(gauge>0){if(tutName()){gauge=Math.max(gauge,gaugeMax*.6);winEnd=performance.now()+PWIN*1000}else gauge-=dt;const k=Math.max(0,gauge/gaugeMax);for(const b of bubbles)if(b.mode==='stay'&&!b.dead&&b.x!==undefined)ring(b.x,b.y,Math.round(b.r)+(b.learned?3:5),k);
     if(gauge<=0)bubbles.forEach(b=>{if(b.mode==='stay')b.mode='pop'})}
   for(const d of drops)if(d.kind&&R()<(d.kind===2?.3:.2)){const v=d.m.position.clone();v.x+=(R()-.5)*.6;v.y+=R()*.3;v.z+=(R()-.5)*.6;const [sx,sy]=scrPx(v);parts.push({k:'s',x:sx,y:sy,vx:0,vy:-.06,l:.5,sil:d.kind===1})}
   {const bb=bird();if(bb&&bb.shiny&&B.root.visible&&R()<.35){const v=new THREE.Vector3();B.hips.getWorldPosition(v);v.x+=(R()-.5)*.9;v.y+=(R()-.3)*1.2;v.z+=(R()-.5)*.9;const [sx,sy]=scrPx(v);parts.push({k:'s',x:sx,y:sy,vx:0,vy:-.05,l:.6})}}   // きらきらの子
@@ -2729,7 +2751,7 @@ const pitchTxt=(p,sp)=>{const r=PITCH[sp]||[400,500],k=(p-r[0])/(r[1]-r[0]);retu
 for(const b of G.birds)if(b.pitchV!==2&&['インコ','ヨウム','キバタン'].includes(b.sp)){const o={インコ:[480,700],ヨウム:[360,560],キバタン:[320,520]}[b.sp],k=clamp((b.pitch-o[0])/(o[1]-o[0]),0,1),r=PITCH[b.sp];b.pitch=Math.round(r[0]+(r[1]-r[0])*k);b.pitchV=2}
 
 /* --- はじめての時だけ出すヒント --- */
-function tip(k,txt,s=6,delay=0){G.tips=G.tips||{};if(G.tips[k])return false;if(window.TUT&&TUT.active)return false;G.tips[k]=1;saveMeta();setTimeout(()=>say(txt,s),delay);return true}
+function tip(k,txt,s=6,delay=0){G.tips=G.tips||{};if(G.tips[k])return false;if(window.TUT&&TUT.active)return false;G.tips[k]=1;saveMeta();setTimeout(()=>{if(VS==='naming'||(window.TUT&&TUT.active)){G.tips[k]=0;return}say(txt,s)},delay);return true}   // 出す時に名前覚え・チュートリアル中なら、出さずに次の機会へ
 /* --- はね（お金） --- */
 function coinUI(){const v=typeof DEV!=='undefined'&&DEV?'∞':G.coin;document.getElementById('coinN').textContent=v;const s=document.getElementById('shopCoin');if(s)s.textContent=v}
 function addCoin(n,label){G.coin+=n;saveMeta();coinUI();const c=document.getElementById('coinBtn');c.classList.remove('bump');void c.offsetWidth;c.classList.add('bump');sfx.coin();if(label)toast(`${label}　はね ＋${n}`)}
@@ -2791,7 +2813,7 @@ function cageSparkle(){if(window.TUT)TUT.on('clean');statAdd('clean');CTXT.clean
   setTimeout(()=>{for(let i=0;i<5;i++)blip(1600+i*260,2400+i*260,.09,.06,'triangle',i*.08)},300);
   const b=bird();if(b){b.mood=1;if(!FREE.on){queue=[];act={n:'idle',t:0,d:0};setTimeout(()=>{play('dance');sfx.song()},500)}affUp(.06,6)}
   addCoin(10,'鳥かごがぴかぴか！')}
-function updateShine(dt){POOP.t+=dt;if(POOP.t>4){POOP.t=0;needTick();toyTick();radioTick();updatePoop();updateFeeders();if(G.tut==='done'&&!G.tutInh&&G.birds.length>=2&&!overlayOpen()&&!TUT.active&&!document.body.classList.contains('gOpen'))TUT.startInh()}
+function updateShine(dt){POOP.t+=dt;if(POOP.t>4){POOP.t=0;needTick();toyTick();radioTick();updatePoop();updateFeeders();if(G.tut==='done'&&!G.tutInh&&G.birds.length>=2&&!popBusy())TUT.startInh()}
   if(POOP.shine>0){POOP.shine-=dt;const k=Math.max(0,POOP.shine)/2.6,f=k*(.55+.45*Math.sin(POOP.shine*9));cageM1.emissive.setRGB(.55*f,.42*f,.12*f);cageM2.emissive.setRGB(.3*f,.22*f,.06*f);
     if(R()<.7){const a=R()*Math.PI*2,v=new THREE.Vector3(Math.cos(a)*CR,CB+R()*(CT-CB+.8),Math.sin(a)*CR);const [sx,sy]=scrPx(v);parts.push({k:'s',x:sx,y:sy,vx:0,vy:-.08,l:.5+R()*.4})}
     if(POOP.shine<=0){cageM1.emissive.setRGB(0,0,0);cageM2.emissive.setRGB(0,0,0)}}}
@@ -2966,6 +2988,9 @@ async function wordsUI(b){const C=document.getElementById('wshIn');C.innerHTML='
   C.append(el('p','note','▶ を押すと、この子の声で聞けます。✎ で言葉に好きな名前をつけられます。'));
   const L=el('div','list');C.append(L);
   const all=[...(D.nm?[D.nm]:[]),...[...D.ws].sort((a,b2)=>b2.skill-a.skill)];
+  if(!D.nm){const it=el('div','item wItem');const mid=el('div','mid');mid.append(el('div','wt','名前（よびかけ）'),el('div','ds','まだ名前を覚えていません'));
+    if(D.cur){const nb=btn('名前を覚えさせる',()=>{RENAME=!!b.named;closeSheet('wsh');closeSheet('fam');renameStart()});nb.classList.add('share');const rw=el('div');rw.style.cssText='display:flex;justify-content:flex-end;margin-top:6px';nb.style.marginTop='0';rw.append(nb);mid.append(rw)}
+    else mid.append(el('div','note','かごに入れると、名前を覚えさせられます'));it.append(mid);L.append(it)}
   if(!all.length)L.append(el('p','note','まだ覚えた言葉はありません。同じ言葉を何度も話しかけてみよう。'));
   for(const w of all){const isName=w.id==='name';const idx=isName?0:wNo(w,D.ws);const it=el('div','item wItem');
     const pl=btn('▶',()=>{audio();if(w.d)playAs(w,b.pitch||800,ctx.currentTime+.05)});pl.classList.add('play');pl.setAttribute('aria-label','この子の声で聞く');
@@ -2979,6 +3004,10 @@ async function wordsUI(b){const C=document.getElementById('wshIn');C.innerHTML='
     if(j[2]===4)ds.append(el('span','fav',' ♥お気に入り'));
     const tp=ctxTop(w);if(tp.length){ds.append(el('br'),document.createTextNode('よく言う時：'+tp.join('・')))}
     mid.className='mid';mid.append(tt,ds);it.append(pl,mid);
+    if(isName){const rw=el('div');rw.style.cssText='display:flex;gap:6px;justify-content:flex-end;margin-top:6px;flex-wrap:wrap';
+      if(D.cur){const re=btn('名前を覚え直す',()=>askYesNo('名前を覚え直しますか？','今の名前を忘れて、もう一度名前を3回呼んで覚えてもらいます。','覚え直す',()=>{forgetName();RENAME=true;closeSheet('wsh');closeSheet('fam');renameStart()}));re.classList.add('share');re.style.marginTop='0';rw.append(re)}
+      const f=btn('忘れさせる',()=>askYesNo('名前を忘れさせますか？','呼んでも振り向かなくなります。あとで「名前を覚えさせる」から、また覚えてもらえます。','忘れさせる',async()=>{
+        if(D.cur)forgetName();else{D.s.nameW=null;D.s.tmpl=[];D.s.thr=0;await idbPut('w_'+b.id,D.s)}toast('名前を忘れました');wordsUI(b)}));f.classList.add('forget');f.style.marginTop='0';rw.append(f);mid.append(rw)}
     if(!isName){const f=btn('忘れさせる',()=>askYesNo(`「${label}」を忘れさせますか？`,'この言葉を忘れます。また話しかければ覚えなおせますが、じょうず度は最初からになります。','忘れさせる',async()=>{
       if(D.cur){words=words.filter(x=>x.id!==w.id);for(const k in links)if(k.includes(w.id))delete links[k];saveWords(true)}
       else{D.s.words=(D.s.words||[]).filter(x=>x.id!==w.id);const lk=D.s.links||{};for(const k in lk)if(k.includes(w.id))delete lk[k];await idbPut('w_'+b.id,D.s)}
@@ -3000,7 +3029,7 @@ const STV=k=>(G.stat&&G.stat[k])||0;
 const ACH=[   // [id, 名前, 条件, 進み具合, ごほうび]  新しい鳥や要素を足したら、ここにも実績を足す
  ['w1','はじめての言葉','言葉を1つ覚えた',()=>[STV('learned'),1],{coin:20}],['w5','おしゃべりさん','言葉を5つ覚えた',()=>[STV('learned'),5],{nut:2}],
  ['w10','ものしり','言葉を10覚えた',()=>[STV('learned'),10],{t10:1}],['w30','おしゃべり名人','言葉を30覚えた',()=>[STV('learned'),30],{t20:1}],['w50','ことばの達人','言葉を50覚えた',()=>[STV('learned'),50],{t50:1}],
- ['name','名前を呼んで','名前を覚えてもらった',()=>[nameW?1:0,1],{seed:10}],
+ ['name','名前を呼んで','名前を覚えてもらった',()=>[nameW?1:0,1],{seed:10}],['rename','あたらしい呼び名','名前を覚え直した',()=>[STV('rename'),1],{seed:10}],
  ['greet','あいさつ上手','あいさつの言葉を覚えた',()=>[words.some(w=>meanOK(w)&&['morning','day','evening','night','welcome','bye'].includes(w.mean.m))?1:0,1],{nut:2}],
  ['fav','おはこ','じょうず度★4の言葉ができた',()=>[words.some(w=>w.skill>=90)?1:0,1],{inh:1}],
  ['pet100','なでなで','100回なでた',()=>[STV('pet'),100],{toy:'bell'}],['clean10','きれい好き','かごを10回きれいにした',()=>[STV('clean'),10],{toy:'bath'}],
@@ -3026,7 +3055,8 @@ function achCheck(){if(TEST||G.first)return;G.ach=G.ach||{};let i=0;
   for(const [id,t,d,f,r] of ACH){if(G.ach[id])continue;const [a,b]=f();if(a>=b){G.ach[id]=Date.now();G.achNew=1;i++;ACHQ.push(['実績解除！',t,'「きろく」でごほうびを受け取ってね']);achShow()}}
   if(i){saveMeta();recDot()}}
 const ACHQ=[];let achBusy=false;
-function achShow(){if(achBusy||!ACHQ.length)return;achBusy=true;const [sm,t,d]=ACHQ.shift(),B=document.getElementById('achBan');   // 実績のバナー：上から降りてきて、2.5秒で戻る
+function achShow(){if(achBusy||!ACHQ.length)return;if((window.TUT&&TUT.active)||document.body.classList.contains('gOpen')||VS==='naming'){clearTimeout(achShow.w);achShow.w=setTimeout(achShow,2000);return}   // チュートリアル・お迎え中はバナーを待たせる
+  achBusy=true;const [sm,t,d]=ACHQ.shift(),B=document.getElementById('achBan');   // 実績のバナー：上から降りてきて、2.5秒で戻る
   B.querySelector('small').textContent=sm;B.querySelector('b').textContent=t;B.querySelector('em').textContent=d;B.classList.remove('on');void B.offsetWidth;B.classList.add('on');sfx.learn();
   clearTimeout(achShow.t);achShow.t=setTimeout(()=>{B.classList.remove('on');setTimeout(()=>{achBusy=false;achShow()},500)},2600)}
 document.getElementById('achBan').onclick=()=>{const B=document.getElementById('achBan');B.classList.remove('on');clearTimeout(achShow.t);setTimeout(()=>{achBusy=false;achShow()},500);REC_TAB='ach';recUI()};
@@ -3073,7 +3103,7 @@ function a2hsUI(){const C=document.getElementById('a2hsIn');C.innerHTML='';
   else if(isIOS()){st('1','Safariでこのページを開く（ほかのアプリの中で開いている時は、Safariで開き直す）');st('2','画面下の共有ボタン（四角から矢印が出ているマーク）を押す');st('3','「ホーム画面に追加」を押して、「追加」を押す');st('4','ホーム画面のアイコンから開く')}
   else{st('1','ブラウザのメニュー（︙ など）を開く');st('2','「ホーム画面に追加」または「アプリをインストール」を押す')}
   C.append(el('p','note','念のため、設定の「データ」→「書き出す」でバックアップもしておくと安心です。'));openSheet('a2hs')}
-function a2hsNudge(){if(TEST||isStandalone()||G.a2hsShown||overlayOpen())return;G.a2hsShown=Date.now();saveMeta();a2hsUI()}
+function a2hsNudge(){if(TEST||isStandalone()||G.a2hsShown)return;if(popBusy()){clearTimeout(a2hsNudge.t);a2hsNudge.t=setTimeout(a2hsNudge,15000);return}G.a2hsShown=Date.now();saveMeta();a2hsUI()}
 document.getElementById('a2hsBtn').onclick=()=>{sfx.click();a2hsUI()};
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!TEST&&!/claude/.test(location.host))try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
@@ -3331,7 +3361,7 @@ const TUT={active:false,step:null,mode:'main',allow:[],allowGl:false,
   INH:['inh1','inh2','inh3','inh4'],
   start(){if(G.tut==='done'){this.active=false;return}this.mode='main';this.steps=this.MAIN;this.active=true;G.tut='run';saveMeta();this.go(G.tutStep&&this.MAIN.includes(G.tutStep)?G.tutStep:'feather')},
   startInh(){if(this.active||G.tutInh||TEST)return;this.mode='inh';this.steps=this.INH;this.active=true;G.tutInh='run';saveMeta();this.go('inh1')},
-  go(s){clearInterval(this._pt);this.step=s;if(this.mode==='main'){G.tutStep=s;saveMeta()}tring(null);this.allow=[];this.allowGl=false;dim(false);const f=this['s_'+s];if(f)f.call(this)},
+  go(s){clearInterval(this._pt);FOREIGN.forEach(id=>closeSheet(id));document.querySelectorAll('.askWrap').forEach(w=>w.remove());this.step=s;if(this.mode==='main'){G.tutStep=s;saveMeta()}tring(null);this.allow=[];this.allowGl=false;dim(false);const f=this['s_'+s];if(f)f.call(this)},
   next(){const i=this.steps.indexOf(this.step);if(i>=this.steps.length-1){this.finish();return}this.go(this.steps[i+1])},
   finish(){clearInterval(this._pt);this.step=null;this._nut=this._mim=0;this.nameLearn=false;panel(null);tring(null);dim(false);this.active=false;this.allow=[];this.allowGl=false;document.getElementById('tut')?.classList.remove('low');if(this.mode==='main'){G.tut='done';if(!G.tutRw){G.tutRw=1;G.tickets[10]=(G.tickets[10]||0)+1;setTimeout(()=>{window.__banner&&window.__banner('チュートリアルクリア！','お迎え券 10連を1枚もらった','「なかま」から使えるよ')},600)}   // チュートリアルのごほうび
       if(!nameW&&mic)setTimeout(startNaming,900)}else G.tutInh='done';saveMeta()},
@@ -3385,7 +3415,7 @@ const TUT={active:false,step:null,mode:'main',allow:[],allowGl:false,
     const bx=panel('名前を覚えてもらおう',`「${nm}」と呼んでみよう。\nあなたの声が水色の泡になって、${BN()}の頭の中に入っていくよ。`,[]);
     this.want(null);dim(false);this.allow=['talkBtn'];this.allowGl=true;tutBtns(bx,[['あとでやる',()=>{this.nameLearn=false;this.next()}]])},
   mimicked(){if(this._mim)return;this._mim=1;
-    const bx=panel('まねした！',`聞いた言葉をまねすると、ピンクの泡が頭から出てきます。ピンクの泡があるうちに、ごほうびをあげよう。\nさっき買ったナッツをあげると、必ず覚えます。「エサ」を2回押してナッツを持ってね。`,[]);
+    const bx=panel('まねした！',`ピンクの泡が出ているうちに、ナッツをあげよう。\n「エサ」を2回押してね。`,[]);
     this.want({el:'feedBtn'},'2回押してね');this.allowGl=false},
   heldNut(){if(!this._mim||this._nut)return;this._nut=1;panel('ナッツをあげよう',`ナッツを持ったら、${BN()}をタッチ！`,[]);this.want(null);this.allowGl=true;this.allow=['feedBtn']},
   afterNamed(){this.nameLearn=false;const bx=panel('名前を覚えた！',`泡が黄色になったら、覚えたしるしです。これで名前を呼ぶと振り向くよ。\nほかの言葉も、何度か話しかけると、まねしてピンクの泡を出すようになります。まねした時に種やナッツをあげると早く覚えます。`,[]);
@@ -3425,6 +3455,7 @@ function updateRing(){if(!RING){const tp=document.getElementById('tut');if(tp&&t
   hn.style.display='block';const up=y>innerHeight*.35;hn.classList.toggle('below',!up);hn.style.left=clamp(x,hn.offsetWidth/2+8,innerWidth-hn.offsetWidth/2-8)+'px';hn.style.top=(up?y-s/2-12:y+s/2+12)+'px'}
 // チュートリアル中は、案内している所以外は押せない
 const tutOK=t=>{if(!TUT.active)return true;if(t.closest('#tut,.askWrap'))return true;
+  if(t.closest&&FOREIGN.some(id=>{const e=document.getElementById(id);return e&&e.classList.contains('on')&&e.contains(t)}))return true;   // 万一ほかの画面が重なっても、閉じられるように
   if(TUT.allow.includes('card')&&t.closest('#card'))return true;
   for(const a of TUT.allow){const e=typeof a==='string'?document.getElementById(a):a;if(e&&e.contains(t))return true}
   return TUT.allowGl&&t===gl};
@@ -3656,7 +3687,7 @@ function micUI(){const b=document.getElementById('talkBtn');if(!b)return;const o
 function closeMic(){if(!mic)return;try{mic.st.getTracks().forEach(t=>t.stop());mic.src.disconnect();mic.p.disconnect();mic.z.disconnect()}catch(e){}mic=null;seg=null;utt=null;clearTimeout(uttT);if(VS==='listen'||VS==='think')VS='idle';micUI();if(VS==='naming'){VS='idle';takes=[];const s=document.getElementById('say');if(s)s.style.display='none'}}
 micUI();
 document.getElementById('talkBtn').onclick=async()=>{audio();logActivity();if(mic){micWant=false;closeMic();toast('おはなしをやめた（マイクを止めました）');sfx.click()}
-  else{micWant=true;const ok=await openMic();micUI();if(window.TUT)TUT.on('talk',ok);toast(ok?'おはなしモード：話しかけるとまねして覚えるよ':'マイクが使えません（ブラウザの許可を確認してください）');if(ok&&!nameW&&bird()&&!G.first)setTimeout(startNaming,1200);if(ok){VS=VS==='off'&&bird()?'idle':VS}}
+  else{micWant=true;const ok=await openMic();micUI();if(window.TUT)TUT.on('talk',ok);toast(ok?'おはなしモード：話しかけるとまねして覚えるよ':'マイクが使えません（ブラウザの許可を確認してください）');if(ok&&!nameW&&bird()&&!G.first&&!TUT.active)setTimeout(startNaming,1200);if(ok){VS=VS==='off'&&bird()?'idle':VS}}
   localStorage.setItem('oumu_mic',micWant?'1':'0')};
 
 {const S=document.getElementById('start'),cv=S.querySelector('canvas.dust'),x=cv.getContext('2d');let P=[];
