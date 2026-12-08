@@ -2114,7 +2114,7 @@ function hearItem(it){const F=decF(feats(it.d)),dur=it.d.length/SR;if(F.length<4
   return{c:nc}}
 const candById=id=>cands.find(c=>c.id===id);
 function learnCand(c){if(!c)return null;cands=cands.filter(x=>x!==c);
-  const w={id:'w'+(wseq++),pcm:c.pcm,d:c.d,sr:SR,f0:c.f0,skill:35,F:c.F,dur:c.dur,memo:c.memo,ctx:c.ctx||{},at:Date.now()};recentHeard.push({id:w.id,t:Date.now()});words.push(w);learnCount++;
+  const w={id:'w'+(wseq++),pcm:c.pcm,d:c.d,sr:SR,f0:c.f0,skill:35,F:c.F,dur:c.dur,memo:c.memo,ctx:c.ctx||{},at:Date.now()};recentHeard.push({id:w.id,t:Date.now()});words.push(w);learnCount++;/* 平成末期ミッション：言葉を1つ覚えさせる */(()=>{try{const c=JSON.parse(localStorage.getItem('heisei_clear')||'{}');if(!c['manekoto']){c['manekoto']=Date.now();localStorage.setItem('heisei_clear',JSON.stringify(c))}}catch(e){}})();
   while(words.length>cap()){const weak=words.filter(x=>x!==w&&!x.special).sort((a,b)=>a.skill-b.skill)[0];if(!weak)break;words=words.filter(x=>x!==weak);for(const k in links)if(k.includes(weak.id))delete links[k]}
   if(learnCount%6===0){G.nuts++;nutUI();setTimeout(()=>toast('ナッツをもらった！'),1800)}
   setTimeout(()=>addCoin(5,'言葉を覚えた！'),700);return w}
