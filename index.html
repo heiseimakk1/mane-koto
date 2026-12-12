@@ -5,20 +5,21 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>まねして！小鳥ちゃん</title>
-<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="img/icon180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="小鳥ちゃん"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="description" content="インコ達にマイクで何度も話しかけると、言葉をまねして覚える育成ゲーム。ごほうびでもっと早く覚えます。">
+<meta name="description" content="話しかけるほど、言葉を覚える。マイクでインコたちに言葉を教える、おしゃべり育成ゲーム。">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="まねして！小鳥ちゃん">
+<meta property="og:site_name" content="平成末期">
 <meta property="og:title" content="まねして！小鳥ちゃん">
-<meta property="og:description" content="インコ達にマイクで何度も話しかけると、言葉をまねして覚える育成ゲーム。ごほうびでもっと早く覚えます。">
-<meta property="og:url" content="https://hisimk.github.io/mane-koto/">
-<meta property="og:image" content="https://hisimk.github.io/mane-koto/img/ogp.png">
-<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
-<meta property="og:locale" content="ja_JP">
+<meta property="og:description" content="話しかけるほど、言葉を覚える。マイクでインコたちに言葉を教える、おしゃべり育成ゲーム。">
+<meta property="og:url" content="https://heiseimakk1.github.io/mane-koto/">
+<meta property="og:image" content="https://heiseimakk1.github.io/mane-koto/img/ogp.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="まねして！小鳥ちゃん">
-<meta name="twitter:description" content="インコ達にマイクで何度も話しかけると、言葉をまねして覚える育成ゲーム。ごほうびでもっと早く覚えます。">
-<meta name="twitter:image" content="https://hisimk.github.io/mane-koto/img/ogp.png">
+<meta name="twitter:description" content="話しかけるほど、言葉を覚える。マイクでインコたちに言葉を教える、おしゃべり育成ゲーム。">
+<meta name="twitter:image" content="https://heiseimakk1.github.io/mane-koto/img/ogp.png">
+
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="img/icon180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="小鳥ちゃん"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#16261d">
 <link rel="preload" as="image" href="img/logo_top.png"><link rel="preload" as="image" href="img/logo_bot.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -3157,7 +3158,7 @@ async function clipWord(w,b){if(window.REC)return;if(b.id!==G.cage){toast('か�
   const type=(mr.mimeType||mime||'video/webm').split(';')[0],ext=type.includes('mp4')?'mp4':'webm',blob=new Blob(chunks,{type});
   const f=new File([blob],`${nm}_${label}.${ext}`.replace(/[\\/:*?"<>|]/g,''),{type});const url=URL.createObjectURL(blob);
   const C=document.getElementById('clipIn');C.innerHTML='';const v=document.createElement('video');v.src=url;v.controls=true;v.playsInline=true;v.loop=true;C.append(v);
-  const g=el('div','grid');const sh=btn('共有する',async()=>{try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:`${nm}が「${label}」ってしゃべった！ #まねして小鳥ちゃん`,url:'https://hisimk.github.io/mane-koto/'});statAdd('share');return}}catch(e){if(e&&e.name==='AbortError')return}save()});
+  const g=el('div','grid');const sh=btn('共有する',async()=>{try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:`${nm}が「${label}」ってしゃべった！ #まねして小鳥ちゃん`,url:'https://heiseimakk1.github.io/mane-koto/'});statAdd('share');return}}catch(e){if(e&&e.name==='AbortError')return}save()});
   const save=()=>{const a=document.createElement('a');a.href=url;a.download=f.name;document.body.append(a);a.click();setTimeout(()=>a.remove(),1000);statAdd('share');toast('保存しました（ダウンロードを確認してね）')};
   g.append(sh,btn('保存する',save));C.append(g,el('p','note','LINEやSNSに送れます。声はあなたが教えた声を、この子の高さにしたものです。'));openSheet('clip');try{v.play()}catch(e){}}
 /* ==================== お店：もようがえの解放・るすばんラジオ／ごほうびのおもちゃ ==================== */

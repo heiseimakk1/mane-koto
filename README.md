@@ -2,13 +2,13 @@
 
 インコ達にマイクで何度も話しかけると、言葉をまねして覚える育成ゲーム。
 
-https://hisimk.github.io/mane-koto/
+https://heiseimakk1.github.io/mane-koto/
 
 効果音・鳴き声の出典は se/sources.csv、クレジットはゲームの設定画面にあります。
 
 ## 検証用ページ
 
-`https://hisimk.github.io/mane-koto/?test` を開くと、声の聞き取りを確かめる検証用モードになります。
+`https://heiseimakk1.github.io/mane-koto/?test` を開くと、声の聞き取りを確かめる検証用モードになります。
 - インコ／オウム（キバタン）／ヨウムを上のボタンで切り替え
 - 聞こえた声の判定結果（覚えた言葉と同じ・覚えかけ・新しい言葉など）をログで表示
 - 覚えた言葉・覚えかけの一覧と試聴
